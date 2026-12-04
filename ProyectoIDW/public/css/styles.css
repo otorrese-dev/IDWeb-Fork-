@@ -13,6 +13,70 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+
+/* =========================================
+   BARRA DE LOGROS (CARRUSEL INFINITO)
+   ========================================= */
+.logros {
+    background-color: #181b20;
+    padding: 2.5rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.logros-titulo {
+    font-family: 'Lora', serif;
+    color: #f4f1ea;
+    font-size: 1.6rem;
+    text-align: center;
+    margin-bottom: 1.75rem;
+}
+
+.logros-pista {
+    width: 100%;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.logros-track {
+    display: flex;
+    width: max-content;
+    animation: deslizarLogros 24s linear infinite;
+}
+
+.logros-track:hover {
+    animation-play-state: paused;
+}
+
+.logros-grupo {
+    display: flex;
+    align-items: center;
+    gap: 2.5rem;
+    padding-right: 2.5rem;
+}
+
+.logros-grupo img {
+    height: 110px;
+    width: auto;
+    object-fit: contain;
+    border-radius: 10px;
+    transition: transform 0.25s ease;
+}
+
+.logros-grupo img:hover {
+    transform: scale(1.06);
+}
+
+@keyframes deslizarLogros {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
 body {
     font-family: var(--font-sans);
     background-color: #18181B;
