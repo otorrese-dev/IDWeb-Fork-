@@ -1,4 +1,3 @@
-// public/js/main.js
 import { verificarSesion, ejecutarLogout } from "./auth.js";
 import {
     cargarProductos,
@@ -12,12 +11,14 @@ import {
     abrirModalProducto,
     inicializarFormularios
 } from "./formularios.js";
-// PESTAÑAS DE SECCIÓN (Academias, Aeróbicos, Armas, etc.)
+
+// PESTAÑAS DE SECCIÓN
 function inicializarPestanasSeccion() {
     const botones = document.querySelectorAll(".tab-btn");
     const inputBusqueda = document.getElementById("inputBusqueda");
     const formBuscador = document.getElementById("formBuscador");
     const selectOrden = document.getElementById("ordenarPor");
+
     botones.forEach((btn) => {
         btn.addEventListener("click", () => {
             botones.forEach((b) => {
@@ -26,11 +27,12 @@ function inicializarPestanasSeccion() {
             });
             btn.classList.add("active");
             btn.setAttribute("aria-selected", "true");
+
             if (inputBusqueda) inputBusqueda.value = "";
             establecerSeccionActiva(btn.dataset.cat);
         });
     });
-    // Accesibilidad: navegación con flechas del teclado
+
     document.getElementById("sectionTabs")?.addEventListener("keydown", (e) => {
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
         const lista = [...botones];
@@ -41,16 +43,16 @@ function inicializarPestanasSeccion() {
         siguiente.focus();
         siguiente.click();
     });
-    // Búsqueda por submit
+
     formBuscador?.addEventListener("submit", (e) => {
         e.preventDefault();
         refrescarVistaProductos();
     });
-    // Búsqueda en tiempo real
+
     inputBusqueda?.addEventListener("input", () => {
         refrescarVistaProductos();
     });
-    // Ordenamiento
+
     selectOrden?.addEventListener("change", () => {
         refrescarVistaProductos();
     });
@@ -59,41 +61,36 @@ function inicializarPestanasSeccion() {
 // INICIALIZACIÓN PRINCIPAL
 document.addEventListener("DOMContentLoaded", async () => {
     console.log("Tienda deportiva iniciada correctamente");
-    // 1. Verificar sesión (afecta a todas las páginas)
+
+    // 1. Verificar sesión
     await verificarSesion();
-    // 2. Inicializar formularios (login/registro están en todas)
+
+    // 2. Inicializar formularios (login/registro/producto)
     inicializarFormularios(async () => {
-        if (document.getElementById("contenedorProductos")) {
+        if (document.getElementById("gridSeccionActiva")) {
             await cargarProductos();
         }
     });
-    // 3. Solo si estamos en la página del catálogo (index.html)
-    if (document.getElementById("contenedorProductos")) {
-        // Pestañas de sección + búsqueda + orden
+
+    // 3. Catálogo principal (index.html)
+    const contenedor = document.getElementById("gridSeccionActiva");
+    if (contenedor) {
         inicializarPestanasSeccion();
-        // Callback para editar producto desde la tarjeta
+
         registrarCallbackEditar((producto) => {
             abrirModalProducto(producto);
         });
-        // Estado de carga inicial
-        const contenedor = document.getElementById("contenedorProductos");
-        contenedor.innerHTML = "<p>Cargando catálogo...</p>";
+
+        contenedor.textContent = "Cargando catálogo...";
         await cargarProductos();
-        // Filtros (categoría, estado, precio)
-        inicializarFiltros(() => {
-            refrescarVistaProductos();
-        });
     }
-    // 4. Carrito 
+
+    // 4. Carrito
     inicializarCarrito(() => {
-        const modalLogin = document.getElementById("modalLogin");
-        if (modalLogin) {
-            modalLogin.classList.remove("hidden");
-        } else {
-            alert("Debes iniciar sesión para finalizar la compra.");
-        }
+        abrirModal("modalLogin");
     });
-    // 5. Botón de cerrar sesión 
+
+    // 5. Cerrar sesión
     document.getElementById("btnCerrarSesion")?.addEventListener("click", async () => {
         await ejecutarLogout(async () => {
             await cargarProductos();

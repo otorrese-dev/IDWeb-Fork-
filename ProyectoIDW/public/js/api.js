@@ -93,3 +93,16 @@ export async function cerrarSesion() {
         method: "POST"
     });
 }
+
+// FUNCIONES DE PEDIDOS
+
+export async function obtenerMisPedidos() {
+    return await solicitarAPI("/pedidos/mios");
+}
+
+export async function crearPedido(items) {
+    return await solicitarAPI("/pedidos", {
+        method: "POST",
+        body: JSON.stringify({ items })
+    });
+}

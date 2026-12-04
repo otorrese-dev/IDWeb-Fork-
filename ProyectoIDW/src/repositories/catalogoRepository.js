@@ -1,4 +1,4 @@
-import { getDb } from '../config/database.js';
+import pool from '../config/database.js';
 
 // CONSULTAS SQL PREDEFINIDAS
 const SQL_SELECT_BASE = `
@@ -7,6 +7,7 @@ const SQL_SELECT_BASE = `
            c.descripcion,
            cat.nombre AS categoria,
            c.precio,
+           c.stock,
            c.estado,
            c.imagen,
            c.id_profesor,
@@ -15,20 +16,21 @@ const SQL_SELECT_BASE = `
     INNER JOIN categoria cat ON cat.id_categoria = c.id_categoria
     LEFT JOIN profesor p ON p.id_profesor = c.id_profesor`;
 
-const SQL_BUSCAR_CATEGORIA = `SELECT id_categoria FROM categoria WHERE nombre = ?`;
-const SQL_CREAR_CATEGORIA = `INSERT INTO categoria (nombre) VALUES (?)`;
+const SQL_BUSCAR_CATEGORIA = `SELECT id_categoria FROM categoria WHERE LOWER(nombre) = LOWER($1)`;
+const SQL_CREAR_CATEGORIA = `INSERT INTO categoria (nombre) VALUES ($1) RETURNING id_categoria`;
 
 const SQL_INSERTAR = `
-    INSERT INTO catalogo (nombre, descripcion, precio, estado, imagen, id_categoria, id_profesor)
-    VALUES (?, ?, ?, ?, ?, ?, ?)`;
+    INSERT INTO catalogo (nombre, descripcion, precio, stock, estado, imagen, id_categoria, id_profesor)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    RETURNING id_catalogo`;
 
 const SQL_ACTUALIZAR = `
     UPDATE catalogo
-    SET nombre = ?, descripcion = ?, precio = ?, estado = ?,
-        imagen = ?, id_categoria = ?, id_profesor = ?
-    WHERE id_catalogo = ?`;
+    SET nombre = $1, descripcion = $2, precio = $3, stock = $4, estado = $5,
+        imagen = $6, id_categoria = $7, id_profesor = $8
+    WHERE id_catalogo = $9`;
 
-const SQL_ELIMINAR = `DELETE FROM catalogo WHERE id_catalogo = ?`;
+const SQL_ELIMINAR = `DELETE FROM catalogo WHERE id_catalogo = $1`;
 
 const SQL_LISTAR_CATEGORIAS = `
     SELECT id_categoria AS id, nombre, descripcion
@@ -38,9 +40,9 @@ const SQL_LISTAR_CATEGORIAS = `
 /** Estadísticas agrupadas por categoría: total de ítems, activos y precio promedio */
 const SQL_RESUMEN_POR_CATEGORIA = `
     SELECT cat.nombre AS categoria,
-           COUNT(c.id_catalogo) AS total,
-           COALESCE(SUM(CASE WHEN c.estado = 'activo' THEN 1 ELSE 0 END), 0) AS activos,
-           COALESCE(ROUND(AVG(c.precio), 2), 0) AS precioPromedio
+           COUNT(c.id_catalogo)::int AS total,
+           COALESCE(SUM(CASE WHEN c.estado = 'activo' THEN 1 ELSE 0 END), 0)::int AS activos,
+           COALESCE(ROUND(AVG(c.precio), 2), 0)::float AS "precioPromedio"
     FROM categoria cat
     LEFT JOIN catalogo c ON c.id_categoria = cat.id_categoria
     GROUP BY cat.id_categoria, cat.nombre
@@ -50,34 +52,44 @@ const SQL_RESUMEN_POR_CATEGORIA = `
 const ORDENES = {
     'precio-asc': 'c.precio ASC',
     'precio-desc': 'c.precio DESC',
-    'nombre-asc': 'c.nombre COLLATE NOCASE ASC'
+    'nombre-asc': 'LOWER(c.nombre) ASC'
 };
 
 const ESTADOS_VALIDOS = ['activo', 'inactivo'];
 
 // FUNCIONES AUXILIARES Y VALIDACIÓN
 
-//Crea un objeto Error personalizado con un código de estado HTTP adjunto 
 function crearError(mensaje, statusCode) {
     const error = new Error(mensaje);
     error.statusCode = statusCode;
     return error;
 }
 
-// Ejecuta una función dentro de una transacción SQLite 
-function enTransaccion(db, operacion) {
-    db.exec('BEGIN');
+// Convierte NUMERIC de pg (string) a número JS para mantener compatibilidad con el frontend
+function normalizarFila(fila) {
+    if (!fila) return null;
+    return {
+        ...fila,
+        precio: Number(fila.precio)
+    };
+}
+
+// Ejecuta operaciones dentro de una transacción de PostgreSQL
+async function enTransaccion(operacion) {
+    const client = await pool.connect();
     try {
-        const resultado = operacion();
-        db.exec('COMMIT');
+        await client.query('BEGIN');
+        const resultado = await operacion(client);
+        await client.query('COMMIT');
         return resultado;
     } catch (error) {
-        db.exec('ROLLBACK');
+        await client.query('ROLLBACK');
         throw error;
+    } finally {
+        client.release();
     }
 }
 
-// Valida y estandariza el estado a minúsculas ('activo' por defecto)
 function normalizarEstado(estado) {
     const valor = String(estado ?? 'activo').trim().toLowerCase();
     if (!ESTADOS_VALIDOS.includes(valor)) {
@@ -86,97 +98,93 @@ function normalizarEstado(estado) {
     return valor;
 }
 
-// Limpia cadenas opcionales; devuelve null si están vacías o indefinidas 
 function textoOpcional(valor) {
     if (valor === undefined || valor === null) return null;
     const texto = String(valor).trim();
     return texto === '' ? null : texto;
 }
 
-//Busca una categoría por nombre y devuelve su ID; si no existe, la crea automáticamente 
-function obtenerOCrearCategoria(db, nombre) {
+async function obtenerOCrearCategoria(client, nombre) {
     const limpio = String(nombre ?? '').trim();
     if (!limpio) throw crearError('La categoría es obligatoria', 400);
 
-    const existente = db.prepare(SQL_BUSCAR_CATEGORIA).get(limpio);
-    if (existente) return existente.id_categoria;
+    const existente = await client.query(SQL_BUSCAR_CATEGORIA, [limpio]);
+    if (existente.rows.length > 0) return existente.rows[0].id_categoria;
 
-    return Number(db.prepare(SQL_CREAR_CATEGORIA).run(limpio).lastInsertRowid);
+    const creada = await client.query(SQL_CREAR_CATEGORIA, [limpio]);
+    return creada.rows[0].id_categoria;
 }
 
-// Convierte errores técnicos de restricciones SQLite en mensajes amigables con códigos HTTP 
+// Traduce códigos de error estándar de PostgreSQL a respuestas HTTP claras
 function traducirErrorSQL(error, contexto) {
-    const mensaje = String(error?.message || '');
-    if (mensaje.includes('FOREIGN KEY constraint failed')) {
+    if (error?.code === '23503') {
         return contexto === 'eliminar'
-            ? crearError('No se puede eliminar: el elemento tiene inscripciones asociadas', 409)
+            ? crearError('No se puede eliminar: el elemento tiene pedidos asociados', 409)
             : crearError('El profesor o la categoría indicados no existen', 400);
     }
-    if (mensaje.includes('CHECK constraint failed')) {
-        return crearError('Datos inválidos: el precio no puede ser negativo', 400);
+    if (error?.code === '23514') {
+        return crearError('Datos inválidos: el precio y el stock no pueden ser negativos', 400);
     }
     return error;
 }
 
 // OPERACIONES CRUD Y CONSULTAS DEL CATÁLOGO
 
-// Lista los elementos del catálogo aplicando filtros dinámicos (categoría, estado, búsqueda, precio y orden)
 async function listar(filtros = {}) {
-    const db = getDb();
     const condiciones = [];
     const parametros = [];
 
     if (filtros.categoria) {
-        condiciones.push('cat.nombre = ?');
         parametros.push(String(filtros.categoria).trim());
+        condiciones.push(`LOWER(cat.nombre) = LOWER($${parametros.length})`);
     }
     if (filtros.estado) {
-        condiciones.push('c.estado = ?');
         parametros.push(String(filtros.estado).trim().toLowerCase());
+        condiciones.push(`c.estado = $${parametros.length}`);
     }
     if (filtros.busqueda) {
-        condiciones.push('(c.nombre LIKE ? OR c.descripcion LIKE ?)');
-        const patron = `%${String(filtros.busqueda).trim()}%`;
-        parametros.push(patron, patron);
+        parametros.push(`%${String(filtros.busqueda).trim()}%`);
+        const idx = parametros.length;
+        condiciones.push(`(c.nombre ILIKE $${idx} OR c.descripcion ILIKE $${idx})`);
     }
     if (filtros.precioMin !== undefined && filtros.precioMin !== '' && !Number.isNaN(Number(filtros.precioMin))) {
-        condiciones.push('c.precio >= ?');
         parametros.push(Number(filtros.precioMin));
+        condiciones.push(`c.precio >= $${parametros.length}`);
     }
     if (filtros.precioMax !== undefined && filtros.precioMax !== '' && !Number.isNaN(Number(filtros.precioMax))) {
-        condiciones.push('c.precio <= ?');
         parametros.push(Number(filtros.precioMax));
+        condiciones.push(`c.precio <= $${parametros.length}`);
     }
 
     const where = condiciones.length ? ` WHERE ${condiciones.join(' AND ')}` : '';
     const orden = ORDENES[filtros.orden] || 'c.id_catalogo ASC';
 
-    return db.prepare(`${SQL_SELECT_BASE}${where} ORDER BY ${orden}`).all(...parametros);
+    const { rows } = await pool.query(`${SQL_SELECT_BASE}${where} ORDER BY ${orden}`, parametros);
+    return rows.map(normalizarFila);
 }
 
-// Busca un elemento específico del catálogo por su ID; devuelve null si no existe
 async function obtenerPorId(id) {
-    const db = getDb();
-    const fila = db.prepare(`${SQL_SELECT_BASE} WHERE c.id_catalogo = ?`).get(Number(id));
-    return fila || null;
+    const { rows } = await pool.query(`${SQL_SELECT_BASE} WHERE c.id_catalogo = $1`, [Number(id)]);
+    return normalizarFila(rows[0]);
 }
 
-// Crea un nuevo registro en el catálogo (creando la categoría si es nueva) y lo devuelve 
 async function crear(datos) {
-    const db = getDb();
     try {
-        const nuevoId = enTransaccion(db, () => {
-            const idCategoria = obtenerOCrearCategoria(db, datos.categoria);
-            const resultado = db.prepare(SQL_INSERTAR).run(
+        const nuevoId = await enTransaccion(async (client) => {
+            const idCategoria = await obtenerOCrearCategoria(client, datos.categoria);
+            const stock = datos.stock !== undefined ? Number(datos.stock) : 10;
+
+            const { rows } = await client.query(SQL_INSERTAR, [
                 String(datos.nombre ?? '').trim(),
                 String(datos.descripcion ?? '').trim(),
                 Number(datos.precio),
+                stock,
                 normalizarEstado(datos.estado),
                 textoOpcional(datos.imagen),
                 idCategoria,
                 datos.id_profesor ? Number(datos.id_profesor) : null
-            );
-            return Number(resultado.lastInsertRowid);
+            ]);
+            return rows[0].id_catalogo;
         });
         return await obtenerPorId(nuevoId);
     } catch (error) {
@@ -184,27 +192,27 @@ async function crear(datos) {
     }
 }
 
-// Actualiza parcialmente un registro existente conservando los valores actuales si no se envían nuevos 
 async function actualizar(id, datos) {
-    const db = getDb();
     const actual = await obtenerPorId(id);
     if (!actual) return null;
 
     try {
-        enTransaccion(db, () => {
-            const idCategoria = obtenerOCrearCategoria(db, datos.categoria ?? actual.categoria);
+        await enTransaccion(async (client) => {
+            const idCategoria = await obtenerOCrearCategoria(client, datos.categoria ?? actual.categoria);
             const idProfesor = datos.id_profesor !== undefined ? datos.id_profesor : actual.id_profesor;
+            const stock = datos.stock !== undefined ? Number(datos.stock) : actual.stock;
 
-            db.prepare(SQL_ACTUALIZAR).run(
+            await client.query(SQL_ACTUALIZAR, [
                 String(datos.nombre ?? actual.nombre).trim(),
                 String(datos.descripcion ?? actual.descripcion).trim(),
                 Number(datos.precio ?? actual.precio),
+                stock,
                 normalizarEstado(datos.estado ?? actual.estado),
                 datos.imagen !== undefined ? textoOpcional(datos.imagen) : actual.imagen,
                 idCategoria,
                 idProfesor ? Number(idProfesor) : null,
                 Number(id)
-            );
+            ]);
         });
         return await obtenerPorId(id);
     } catch (error) {
@@ -212,25 +220,23 @@ async function actualizar(id, datos) {
     }
 }
 
-//Elimina un registro por su ID; devuelve true si se eliminó o false si no existía 
 async function eliminar(id) {
-    const db = getDb();
     try {
-        const resultado = db.prepare(SQL_ELIMINAR).run(Number(id));
-        return resultado.changes > 0;
+        const resultado = await pool.query(SQL_ELIMINAR, [Number(id)]);
+        return resultado.rowCount > 0;
     } catch (error) {
         throw traducirErrorSQL(error, 'eliminar');
     }
 }
 
-// Obtiene todas las categorías ordenadas alfabéticamente
 async function listarCategorias() {
-    return getDb().prepare(SQL_LISTAR_CATEGORIAS).all();
+    const { rows } = await pool.query(SQL_LISTAR_CATEGORIAS);
+    return rows;
 }
 
-// Devuelve métricas agregadas (total, activos y precio promedio) por cada categoría
 async function resumenPorCategoria() {
-    return getDb().prepare(SQL_RESUMEN_POR_CATEGORIA).all();
+    const { rows } = await pool.query(SQL_RESUMEN_POR_CATEGORIA);
+    return rows;
 }
 
 export default {

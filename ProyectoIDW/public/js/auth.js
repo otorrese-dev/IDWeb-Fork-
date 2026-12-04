@@ -1,15 +1,13 @@
+// public/js/auth.js
 import { obtenerSesionActual, cerrarSesion } from "./api.js";
-
 let usuarioActual = null;
-
 export function obtenerUsuarioActual() {
     return usuarioActual;
 }
-
 export function esAdmin() {
-    return usuarioActual?.rol === "admin";
+    const rol = (usuarioActual?.rol || "").toLowerCase();
+    return rol === "admin" || rol === "administrador";
 }
-
 export function establecerUsuario(usuario) {
     usuarioActual = usuario;
     actualizarInterfazUsuario();
@@ -18,14 +16,18 @@ export function establecerUsuario(usuario) {
 export async function verificarSesion() {
     try {
         const respuesta = await obtenerSesionActual();
-        usuarioActual = respuesta.data ?? null;
+        // Acepta { data: usuario }, { usuario: {...} } o el usuario directo
+        usuarioActual = respuesta?.data ?? respuesta?.usuario ?? respuesta ?? null;
+        // Si la respuesta es un objeto vacío, lo tratamos como sin sesión
+        if (usuarioActual && typeof usuarioActual === "object" && Object.keys(usuarioActual).length === 0) {
+            usuarioActual = null;
+        }
     } catch {
         usuarioActual = null;
     }
     actualizarInterfazUsuario();
     return usuarioActual;
 }
-
 export async function ejecutarLogout(onLogoutExitoso) {
     try {
         await cerrarSesion();
@@ -45,16 +47,14 @@ export function actualizarInterfazUsuario() {
     const userRoleBadge = document.getElementById("userRoleBadge");
     const btnNuevoProducto = document.getElementById("btnNuevoProducto");
     const avisoSesion = document.getElementById("avisoSesion");
-
     if (usuarioActual) {
         guestControls?.classList.add("hidden");
         userControls?.classList.remove("hidden");
         avisoSesion?.classList.add("hidden");
-
         if (userGreeting) {
-            userGreeting.textContent = `Hola, ${usuarioActual.nombre}`;
+            const nombre = usuarioActual.nombre || usuarioActual.username || "Usuario";
+            userGreeting.textContent = `Hola, ${nombre}`;
         }
-
         if (esAdmin()) {
             userRoleBadge?.classList.remove("hidden");
             btnNuevoProducto?.classList.remove("hidden");

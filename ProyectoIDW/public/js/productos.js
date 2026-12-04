@@ -207,9 +207,9 @@ function actualizarEstadoBusqueda(texto, cantidad) {
 }
 
 export function mostrarProductos(lista) {
-    const grid = document.getElementById("contenedorProductos");
+    const grid = document.getElementById("gridSeccionActiva");
     if (!grid) return;
-
+    
     grid.replaceChildren();
 
     if (lista.length === 0) {
@@ -327,8 +327,10 @@ export async function cargarProductos() {
         const respuesta = await obtenerProductos();
         const delServidor = Array.isArray(respuesta) ? respuesta : (respuesta.data ?? []);
         modoDemo = false;
-        catalogoBase = delServidor;
-    } catch {
+
+        // Mantiene siempre los productos base y añade encima/después todo lo publicado en el servidor
+    catalogoBase = delServidor;    
+} catch {
         catalogoBase = [...productosPrueba];
         modoDemo = true;
     }

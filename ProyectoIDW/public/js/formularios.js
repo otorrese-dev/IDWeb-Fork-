@@ -1,3 +1,4 @@
+// public/js/formularios.js
 import {
     iniciarSesion,
     registrarUsuario,
@@ -5,29 +6,19 @@ import {
     actualizarProducto
 } from "./api.js";
 import { verificarSesion } from "./auth.js";
+
+// ============================================================
 // UTILIDADES DE MODALES
+// ============================================================
 export function abrirModal(idModal) {
-    const modal = document.getElementById(idModal);
-    modal?.classList.remove("hidden");
-    // Lleva el foco al primer control para que el teclado funcione de inmediato
-    modal?.querySelector("input:not([type=hidden]), select, textarea, button:not(.btn-close)")?.focus();
+    document.getElementById(idModal)?.classList.remove("hidden");
 }
 
 export function cerrarModal(idModal) {
     document.getElementById(idModal)?.classList.add("hidden");
 }
-<<<<<<< HEAD
+
 // UTILIDADES DE MENSAJES
-=======
-
-// Cierre iniciado por la persona (Escape o clic en el fondo): usa el botón de cancelar si existe
-function cerrarPorUsuario(modal) {
-    const btn = modal.querySelector("[data-close]");
-    if (btn) btn.click();
-    else modal.classList.add("hidden");
-}
-
->>>>>>> a9fc22defb68e4d66e9e428c42c402a72cf66f91
 function mostrarError(idElemento, mensaje) {
     const el = document.getElementById(idElemento);
     if (!el) return;
@@ -39,7 +30,6 @@ function mostrarError(idElemento, mensaje) {
         el.classList.add("hidden");
     }
 }
-
 function mostrarCargando(idBoton, cargando, textoOriginal = "Guardar") {
     const btn = document.getElementById(idBoton);
     if (!btn) return;
@@ -53,13 +43,13 @@ function mostrarCargando(idBoton, cargando, textoOriginal = "Guardar") {
     }
 }
 
-// VALIDACIONES (Sílabo: validación del lado del navegador)
+// VALIDACIONES
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function validarEmail(correo) {
     return REGEX_EMAIL.test(correo);
 }
 function validarPassword(password) {
-    // Mínimo 6 caracteres 
     return password.length >= 6;
 }
 function validarNombre(nombre) {
@@ -96,62 +86,44 @@ export function abrirModalProducto(producto = null) {
         if (titulo) titulo.textContent = "Publicar en el catálogo";
         if (prodId) prodId.value = "";
     }
-
     abrirModal("modalProducto");
 }
+
 // INICIALIZACIÓN DE FORMULARIOS
 export function inicializarFormularios(onActualizarCatalogo) {
-    // Cierre de modales por botón [data-close] o clic en el fondo oscuro
+    // Cierre de modales
     document.querySelectorAll("[data-close]").forEach((btn) => {
         btn.addEventListener("click", () => cerrarModal(btn.dataset.close));
     });
-
     document.querySelectorAll(".modal").forEach((modal) => {
         modal.addEventListener("click", (e) => {
-            if (e.target === modal) cerrarPorUsuario(modal);
+            if (e.target === modal) modal.classList.add("hidden");
         });
     });
-
-    document.addEventListener("keydown", (e) => {
-        if (e.key !== "Escape") return;
-        document.querySelectorAll(".modal:not(.hidden)").forEach(cerrarPorUsuario);
-        document.getElementById("drawerCarrito")?.classList.add("hidden");
-    });
-
     // Botones de apertura
     document.getElementById("btnAbrirLogin")?.addEventListener("click", () => {
         mostrarError("errorLogin", "");
         abrirModal("modalLogin");
     });
-
     document.getElementById("btnLoginBanner")?.addEventListener("click", () => {
         mostrarError("errorLogin", "");
         abrirModal("modalLogin");
     });
-
     document.getElementById("btnAbrirRegistro")?.addEventListener("click", () => {
         mostrarError("errorRegistro", "");
         abrirModal("modalRegistro");
     });
-
     document.getElementById("btnNuevoProducto")?.addEventListener("click", () => {
         abrirModalProducto(null);
     });
 
-    // 1. LOGIN (POST /api/auth/login)
+    // LOGIN
     const formLogin = document.getElementById("formLogin");
     formLogin?.addEventListener("submit", async (e) => {
         e.preventDefault();
         mostrarError("errorLogin", "");
-<<<<<<< HEAD
-=======
-        const btn = e.submitter;
-        if (btn) btn.disabled = true;
-
->>>>>>> a9fc22defb68e4d66e9e428c42c402a72cf66f91
         const correo = document.getElementById("loginCorreo")?.value.trim() || "";
         const password = document.getElementById("loginPassword")?.value || "";
-        // Validaciones del lado del navegador
         if (!correo || !password) {
             mostrarError("errorLogin", "Todos los campos son obligatorios.");
             return;
@@ -164,7 +136,6 @@ export function inicializarFormularios(onActualizarCatalogo) {
             mostrarError("errorLogin", "La contraseña debe tener al menos 6 caracteres.");
             return;
         }
-        mostrarCargando("btnLoginSubmit", true, "Iniciar sesión");
         try {
             await iniciarSesion({ correo, password });
             await verificarSesion();
@@ -172,34 +143,19 @@ export function inicializarFormularios(onActualizarCatalogo) {
             cerrarModal("modalLogin");
             if (onActualizarCatalogo) await onActualizarCatalogo();
         } catch (error) {
-<<<<<<< HEAD
             mostrarError("errorLogin", error.message || "Credenciales inválidas.");
-        } finally {
-            mostrarCargando("btnLoginSubmit", false, "Iniciar sesión");
-=======
-            mostrarError("errorLogin", error.message || "Credenciales inválidas");
-        } finally {
-            if (btn) btn.disabled = false;
->>>>>>> a9fc22defb68e4d66e9e428c42c402a72cf66f91
         }
     });
 
-    // 2. REGISTRO (POST /api/auth/registro + auto-login)
+    // REGISTRO
     const formRegistro = document.getElementById("formRegistro");
     formRegistro?.addEventListener("submit", async (e) => {
         e.preventDefault();
         mostrarError("errorRegistro", "");
-<<<<<<< HEAD
-=======
-        const btn = e.submitter;
-        if (btn) btn.disabled = true;
-
->>>>>>> a9fc22defb68e4d66e9e428c42c402a72cf66f91
         const username = document.getElementById("regUsername")?.value.trim() || "";
         const lastname = document.getElementById("regLastname")?.value.trim() || "";
         const correo = document.getElementById("regCorreo")?.value.trim() || "";
         const password = document.getElementById("regPassword")?.value || "";
-        // Validaciones del lado del navegador
         if (!username || !lastname || !correo || !password) {
             mostrarError("errorRegistro", "Todos los campos son obligatorios.");
             return;
@@ -220,38 +176,23 @@ export function inicializarFormularios(onActualizarCatalogo) {
             mostrarError("errorRegistro", "La contraseña debe tener al menos 6 caracteres.");
             return;
         }
-        mostrarCargando("btnRegistroSubmit", true, "Registrarse");
         try {
             await registrarUsuario({ username, lastname, correo, password });
-            // Auto-login después del registro
             await iniciarSesion({ correo, password });
             await verificarSesion();
             formRegistro.reset();
             cerrarModal("modalRegistro");
             if (onActualizarCatalogo) await onActualizarCatalogo();
         } catch (error) {
-<<<<<<< HEAD
             mostrarError("errorRegistro", error.message || "No se pudo completar el registro.");
-        } finally {
-            mostrarCargando("btnRegistroSubmit", false, "Registrarse");
-=======
-            mostrarError("errorRegistro", error.message || "No se pudo completar el registro");
-        } finally {
-            if (btn) btn.disabled = false;
->>>>>>> a9fc22defb68e4d66e9e428c42c402a72cf66f91
         }
     });
-    // 3. CREAR / EDITAR PRODUCTO (Admin)
+
+    // PRODUCTO
     const formProducto = document.getElementById("formProducto");
     formProducto?.addEventListener("submit", async (e) => {
         e.preventDefault();
         mostrarError("errorProducto", "");
-<<<<<<< HEAD
-=======
-        const btn = e.submitter;
-        if (btn) btn.disabled = true;
-
->>>>>>> a9fc22defb68e4d66e9e428c42c402a72cf66f91
         const id = document.getElementById("prodId")?.value;
         const nombre = document.getElementById("prodNombre")?.value.trim() || "";
         const categoria = document.getElementById("prodCategoria")?.value || "";
@@ -259,7 +200,6 @@ export function inicializarFormularios(onActualizarCatalogo) {
         const estado = document.getElementById("prodEstado")?.value || "activo";
         const imagen = document.getElementById("prodImagen")?.value.trim() || "";
         const descripcion = document.getElementById("prodDescripcion")?.value.trim() || "";
-        // Validaciones del lado del navegador
         if (!nombre || !categoria || !precioRaw) {
             mostrarError("errorProducto", "Nombre, categoría y precio son obligatorios.");
             return;
@@ -272,6 +212,7 @@ export function inicializarFormularios(onActualizarCatalogo) {
             mostrarError("errorProducto", "El precio debe ser un número mayor a 0.");
             return;
         }
+
         const datos = {
             nombre,
             categoria,
@@ -280,7 +221,7 @@ export function inicializarFormularios(onActualizarCatalogo) {
             imagen,
             descripcion
         };
-        mostrarCargando("btnProductoSubmit", true, id ? "Actualizar" : "Publicar");
+
         try {
             if (id) {
                 await actualizarProducto(id, datos);
@@ -291,15 +232,7 @@ export function inicializarFormularios(onActualizarCatalogo) {
             cerrarModal("modalProducto");
             if (onActualizarCatalogo) await onActualizarCatalogo();
         } catch (error) {
-<<<<<<< HEAD
             mostrarError("errorProducto", error.message || "Error al guardar la publicación.");
-        } finally {
-            mostrarCargando("btnProductoSubmit", false, id ? "Actualizar" : "Publicar");
-=======
-            mostrarError("errorProducto", error.message || "Error al guardar la publicación");
-        } finally {
-            if (btn) btn.disabled = false;
->>>>>>> a9fc22defb68e4d66e9e428c42c402a72cf66f91
         }
     });
 }
