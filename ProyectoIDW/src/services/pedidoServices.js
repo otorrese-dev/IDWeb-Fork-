@@ -11,6 +11,11 @@ export async function procesarCompra(idUsuario, items) {
         err.statusCode = 400;
         throw err;
     }
+    if (items.length > 50 || items.some((i) => !i || typeof i !== 'object')) {
+        const err = new Error('El carrito tiene demasiados ítems o un formato no válido');
+        err.statusCode = 400;
+        throw err;
+    }
     return await pedidoRepository.crearPedidoConDetalle(idUsuario, items);
 }
 

@@ -1,5 +1,14 @@
 import authServices from '../services/authServices.js';
 
+// Los errores esperados (de cliente) muestran su mensaje; los inesperados no filtran detalles internos
+const responderError = function (res, error) {
+    const status = error.statusCode || 500;
+    res.status(status).json({
+        success: false,
+        message: status < 500 ? error.message : 'Error interno del servidor'
+    });
+};
+
 // Registra un nuevo usuario en el sistema
 const register = async function (req, res) {
     try {
@@ -11,7 +20,7 @@ const register = async function (req, res) {
             message: 'Usuario registrado exitosamente'
         });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        responderError(res, error);
     }
 };
 
@@ -20,14 +29,23 @@ const login = async function (req, res) {
     try {
         const { correo, password } = req.body;
         const user = await authServices.loginService(correo, password);
+
+        // Se crea una sesión nueva al iniciar sesión (evita fijación de sesión)
+        await new Promise((resolve, reject) => {
+            req.session.regenerate((err) => (err ? reject(err) : resolve()));
+        });
         req.session.user = user;
+        await new Promise((resolve, reject) => {
+            req.session.save((err) => (err ? reject(err) : resolve()));
+        });
+
         res.status(200).json({
             success: true,
             data: user,
             message: 'Inicio de sesión exitoso'
         });
     } catch (error) {
-        res.status(401).json({ success: false, message: error.message });
+        responderError(res, error);
     }
 };
 

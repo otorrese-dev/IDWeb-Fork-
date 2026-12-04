@@ -1,7 +1,5 @@
-/* =========================================================
-   SportTáctico Perú — hoja de estilos
-   Motivo visual: el volcán Misti (silueta en la cabecera y en el logo)
-   ========================================================= */
+/* SportTáctico Perú — hoja de estilos
+   Motivo visual: el volcán Misti (silueta en la cabecera y en el logo) */
 :root {
     --nav-ink: #0F172A;
     --nav-border: #E2E8F0;
@@ -38,9 +36,7 @@ body {
 .navbar :focus-visible { outline-color: var(--accent); }
 .catalog-stage :focus-visible { outline-color: var(--btn-bg); }
 
-/* =========================================
-   NAVBAR
-   ========================================= */
+/* NAVBAR */
 .navbar {
     background-color: var(--chrome);
     color: #FFFFFF;
@@ -144,9 +140,7 @@ body {
 .modal .btn-nav:hover, .drawer-panel .btn-nav:hover { background-color: #F1F5F9; border-color: #94A3B8; }
 .modal .btn-nav.danger, .drawer-panel .btn-nav.danger { color: var(--danger); border-color: #FECACA; }
 
-/* =========================================
-   TEMAS BICOLORES POR SECCIÓN
-   ========================================= */
+/* TEMAS BICOLORES POR SECCIÓN */
 
 .catalog-stage.theme-academias {
     --top-bg: #F7F5F0; --top-ink: #162232; --top-muted: #4A5A6E; --top-border: rgba(22, 34, 50, 0.16);
@@ -184,9 +178,7 @@ body {
     --btn-bg: #B48A5A; --btn-ink: #18181B; --btn-hover: #9A7246; --stage-radius: 2px;
 }
 
-/* =========================================
-   PLANO SUPERIOR
-   ========================================= */
+/* PLANO SUPERIOR */
 .stage-top {
     position: relative;
     overflow: hidden;
@@ -329,9 +321,7 @@ body {
 .tab-btn.active { color: var(--tab-active); font-weight: 700; }
 .tab-btn.active::after { left: 0; right: 0; height: 4px; transform: scaleX(1); }
 
-/* =========================================
-   PLANO INFERIOR: CATÁLOGO
-   ========================================= */
+/* PLANO INFERIOR: CATÁLOGO */
 .stage-body {
     background-color: var(--body-bg);
     color: var(--body-ink);
@@ -350,11 +340,11 @@ body {
     grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
     gap: 28px;
 }
-/* Con 2 productos: dos columnas iguales */
+/* Con dos productos: dos columnas iguales */
 .editorial-grid:has(> .editorial-card:nth-child(2):last-child) {
     grid-template-columns: repeat(2, 1fr);
 }
-/* Con 1 producto: una sola tarjeta horizontal y compacta */
+/* Con un solo producto: una sola tarjeta horizontal y compacta */
 .editorial-grid:has(> .editorial-card:only-child) {
     grid-template-columns: minmax(0, 820px);
 }
@@ -481,9 +471,7 @@ body {
 .stage-title-area h1, .editorial-title, .modal-header h3, .media-fallback { word-spacing: -0.15em; }
 .grid-empty { grid-column: 1 / -1; padding: 32px 0; opacity: 0.8; }
 
-/* =========================================
-   FOOTER
-   ========================================= */
+/* FOOTER */
 .footer {
     background-color: var(--chrome);
     border-top: 1px solid var(--chrome-line);
@@ -499,9 +487,7 @@ body {
     color: #FFFFFF;
 }
 
-/* =========================================
-   MODALES, FORMULARIOS Y CARRITO
-   ========================================= */
+/* MODALES, FORMULARIOS Y CARRITO */
 .modal {
     position: fixed;
     inset: 0;
@@ -577,6 +563,25 @@ body {
 }
 .modal-footer-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 
+/* Pago con Yape: se muestra por encima del carrito */
+#modalYape { z-index: 260; }
+.yape-body { text-align: center; }
+.yape-monto { font-size: 1.05rem; }
+.yape-qr {
+    width: 230px;
+    height: 230px;
+    margin: 16px auto 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--nav-border);
+    border-radius: 10px;
+    background-color: #FFFFFF;
+    overflow: hidden;
+}
+.yape-qr img { width: 100%; height: 100%; object-fit: contain; }
+.yape-qr-vacio { padding: 16px; font-size: 0.8rem; color: #64748B; }
+
 .drawer-overlay {
     position: fixed;
     inset: 0;
@@ -624,9 +629,7 @@ body {
 .drawer-footer { padding: 22px; border-top: 1px solid var(--nav-border); background-color: #F8FAFC; }
 .total-row { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: 1.05rem; }
 
-/* =========================================
-   AVISOS (TOAST)
-   ========================================= */
+/* AVISOS (TOAST) */
 #toastContainer {
     position: fixed;
     right: 20px;
@@ -651,9 +654,7 @@ body {
 @keyframes pop-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* =========================================
-   RESPONSIVE
-   ========================================= */
+/* RESPONSIVE */
 @media (max-width: 920px) {
     .section-tabs { display: flex; }
     .tab-btn { padding: 16px 20px; }

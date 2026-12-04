@@ -7,9 +7,7 @@ import {
 } from "./api.js";
 import { verificarSesion } from "./auth.js";
 
-// ============================================================
 // UTILIDADES DE MODALES
-// ============================================================
 export function abrirModal(idModal) {
     document.getElementById(idModal)?.classList.remove("hidden");
 }
@@ -99,6 +97,16 @@ export function inicializarFormularios(onActualizarCatalogo) {
         modal.addEventListener("click", (e) => {
             if (e.target === modal) modal.classList.add("hidden");
         });
+    });
+    // La tecla Escape cierra la ventana abierta o, si no hay ninguna, el carrito
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        const abiertos = document.querySelectorAll(".modal:not(.hidden)");
+        if (abiertos.length > 0) {
+            abiertos.forEach((modal) => modal.classList.add("hidden"));
+        } else {
+            document.getElementById("drawerCarrito")?.classList.add("hidden");
+        }
     });
     // Botones de apertura
     document.getElementById("btnAbrirLogin")?.addEventListener("click", () => {
@@ -204,8 +212,8 @@ export function inicializarFormularios(onActualizarCatalogo) {
             mostrarError("errorProducto", "Nombre, categoría y precio son obligatorios.");
             return;
         }
-        if (!validarNombre(nombre)) {
-            mostrarError("errorProducto", "El nombre debe tener entre 2 y 50 caracteres.");
+        if (nombre.length < 2 || nombre.length > 150) {
+            mostrarError("errorProducto", "El nombre debe tener entre 2 y 150 caracteres.");
             return;
         }
         if (!validarPrecio(precioRaw)) {

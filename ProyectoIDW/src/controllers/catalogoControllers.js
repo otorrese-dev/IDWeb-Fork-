@@ -25,7 +25,10 @@ const obtenerElementoPorId = async function (req, res) {
         });
     } catch (error) {
         const status = error.statusCode || 500;
-        res.status(status).json({ success: false, message: error.message });
+        res.status(status).json({
+            success: false,
+            message: status < 500 ? error.message : 'Error interno del servidor'
+        });
     }
 };
 
@@ -39,7 +42,11 @@ const crearElemento = async function (req, res) {
             message: 'Elemento creado exitosamente'
         });
     } catch (error) {
-        res.status(400).json({ success: false, message: error.message });
+        const status = error.statusCode || 500;
+        res.status(status).json({
+            success: false,
+            message: status < 500 ? error.message : 'Error interno del servidor'
+        });
     }
 };
 
@@ -54,7 +61,10 @@ const actualizarElemento = async function (req, res) {
         });
     } catch (error) {
         const status = error.statusCode || 500;
-        res.status(status).json({ success: false, message: error.message });
+        res.status(status).json({
+            success: false,
+            message: status < 500 ? error.message : 'Error interno del servidor'
+        });
     }
 };
 
@@ -69,7 +79,10 @@ const eliminarElemento = async function (req, res) {
         });
     } catch (error) {
         const status = error.statusCode || 500;
-        res.status(status).json({ success: false, message: error.message });
+        res.status(status).json({
+            success: false,
+            message: status < 500 ? error.message : 'Error interno del servidor'
+        });
     }
 };
 

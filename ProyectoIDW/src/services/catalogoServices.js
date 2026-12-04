@@ -10,7 +10,7 @@ async function listarCatalogo(filtros) {
     }
 }
 
-// Obtiene un elemento por ID o lanza error 404 si no existe
+// Obtiene un elemento por ID o lanza error de no encontrado si no existe
 async function obtenerElementoPorId(id) {
     try {
         const elemento = await catalogoRepository.obtenerPorId(id);
@@ -36,7 +36,7 @@ async function crearElemento(datos) {
     }
 }
 
-// Actualiza un elemento existente o lanza error 404 si no existe
+// Actualiza un elemento existente o lanza error de no encontrado si no existe
 async function actualizarElemento(id, datos) {
     try {
         const actualizado = await catalogoRepository.actualizar(id, datos);
@@ -52,7 +52,7 @@ async function actualizarElemento(id, datos) {
     }
 }
 
-// Elimina un elemento existente o lanza error 404 si no existe
+// Elimina un elemento existente o lanza error de no encontrado si no existe
 async function eliminarElemento(id) {
     try {
         const eliminado = await catalogoRepository.eliminar(id);

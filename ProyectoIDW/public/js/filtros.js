@@ -12,7 +12,7 @@ const estadoFiltros = {
     orden: "relevancia"
 };
 
-// Utilidad para ignorar tildes y mayúsculas (ej. "Básquet" === "basquet")
+// Utilidad para ignorar tildes y mayúsculas (ej. "Básquet" y "basquet" se tratan igual)
 function normalizarTexto(texto = "") {
     return texto
         .toString()

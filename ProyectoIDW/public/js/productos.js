@@ -3,15 +3,12 @@ import { obtenerProductos, eliminarProducto } from "./api.js";
 import { esAdmin, obtenerUsuarioActual } from "./auth.js";
 import { abrirModal } from "./formularios.js";
 import { agregarAlCarrito } from "./carrito.js";
+import { mostrarToast, confirmarAccion } from "./ui.js";
 
-// Si NO tienes ui.js, usa estas funciones nativas temporalmente:
-const mostrarToast = (msg, tipo = "ok") => {
-    if (tipo === "error") alert(`Error: ${msg}`);
-    else alert(msg);
-};
-const confirmarAccion = (msg) => confirm(msg);
 const abrirConsulta = (producto) => {
-    alert(`Consulta sobre: ${producto.nombre}\n\nContacta a la academia para más información.`);
+    const nombre = document.getElementById("consultaProducto");
+    if (nombre) nombre.textContent = producto.nombre;
+    abrirModal("modalConsulta");
 };
 
 const INFO_SECCION = {

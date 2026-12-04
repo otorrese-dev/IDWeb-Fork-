@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SportTáctico Perú</title>
+    <meta name="description" content="SportTáctico Perú: academias deportivas, clases de aeróbicos, básquet y artículos deportivos en Arequipa.">
+    <meta name="theme-color" content="#121417">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23121417'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23D96B27' font-family='Georgia,serif' font-weight='700'%3ES%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
@@ -125,11 +128,11 @@
             <form id="formLogin" class="modal-body">
                 <div class="form-group">
                     <label for="loginCorreo">Correo</label>
-                    <input type="email" id="loginCorreo" required placeholder="tucorreo@ejemplo.com" class="form-control">
+                    <input type="email" id="loginCorreo" required autocomplete="email" placeholder="tucorreo@ejemplo.com" class="form-control">
                 </div>
                 <div class="form-group">
                     <label for="loginPassword">Contraseña</label>
-                    <input type="password" id="loginPassword" required minlength="6" placeholder="••••••" class="form-control">
+                    <input type="password" id="loginPassword" required minlength="6" autocomplete="current-password" placeholder="••••••" class="form-control">
                 </div>
                 <p id="errorLogin" class="error-msg hidden"></p>
                 <button type="submit" class="btn-modal-primary full-width">Entrar</button>
@@ -147,20 +150,20 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label for="regUsername">Nombre</label>
-                        <input type="text" id="regUsername" required class="form-control">
+                        <input type="text" id="regUsername" required autocomplete="given-name" class="form-control">
                     </div>
                     <div class="form-group">
                         <label for="regLastname">Apellido</label>
-                        <input type="text" id="regLastname" required class="form-control">
+                        <input type="text" id="regLastname" required autocomplete="family-name" class="form-control">
                     </div>
                 </div>
                 <div class="form-group">
                     <label for="regCorreo">Correo</label>
-                    <input type="email" id="regCorreo" required class="form-control">
+                    <input type="email" id="regCorreo" required autocomplete="email" class="form-control">
                 </div>
                 <div class="form-group">
                     <label for="regPassword">Contraseña</label>
-                    <input type="password" id="regPassword" required minlength="6" class="form-control">
+                    <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" class="form-control">
                 </div>
                 <p id="errorRegistro" class="error-msg hidden"></p>
                 <button type="submit" class="btn-modal-primary full-width">Registrarme</button>
@@ -251,6 +254,21 @@
         </div>
     </div>
 
+    <div id="modalYape" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tituloYape">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="tituloYape">Pagar con Yape</h3>
+                <button type="button" class="btn-close" data-close="modalYape" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body yape-body">
+                <p class="yape-monto">Monto a pagar: <strong id="montoYape">S/ 0.00</strong></p>
+                <div id="qrYape" class="yape-qr"></div>
+                <p class="hint-text">Escanea el código QR con la app de Yape, paga el monto indicado y luego presiona el botón para registrar tu reserva.</p>
+                <button type="button" id="btnConfirmarPagoYape" class="btn-modal-primary full-width mt-2">Ya realicé el pago</button>
+            </div>
+        </div>
+    </div>
+
     <!-- DRAWER CARRITO -->
     <div id="drawerCarrito" class="drawer-overlay hidden">
         <div class="drawer-panel">
@@ -264,7 +282,7 @@
                     <span>Total</span>
                     <strong id="totalCarrito">S/ 0.00</strong>
                 </div>
-                <button type="button" id="btnFinalizarCompra" class="btn-modal-primary full-width">Confirmar compra</button>
+                <button type="button" id="btnFinalizarCompra" class="btn-modal-primary full-width">Pagar con Yape</button>
                 <button type="button" id="btnVaciarCarrito" class="btn-nav danger full-width mt-2">Vaciar carrito</button>
             </div>
         </div>

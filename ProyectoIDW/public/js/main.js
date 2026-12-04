@@ -6,11 +6,17 @@ import {
     establecerSeccionActiva
 } from "./productos.js";
 import { inicializarCarrito } from "./carrito.js";
+import { seccionFavorita, registrarSeccion, iniciarSeguimientoTiempo } from "./personalizacion.js";
 import {
     abrirModal,
     abrirModalProducto,
     inicializarFormularios
 } from "./formularios.js";
+
+// Registra la sección visible (null mientras se busca en todo el catálogo)
+function registrarSeccionVisible() {
+    registrarSeccion(document.querySelector(".tab-btn.active")?.dataset.cat ?? null);
+}
 
 // PESTAÑAS DE SECCIÓN
 function inicializarPestanasSeccion() {
@@ -30,6 +36,7 @@ function inicializarPestanasSeccion() {
 
             if (inputBusqueda) inputBusqueda.value = "";
             establecerSeccionActiva(btn.dataset.cat);
+            registrarSeccionVisible();
         });
     });
 
@@ -47,10 +54,12 @@ function inicializarPestanasSeccion() {
     formBuscador?.addEventListener("submit", (e) => {
         e.preventDefault();
         refrescarVistaProductos();
+        registrarSeccionVisible();
     });
 
     inputBusqueda?.addEventListener("input", () => {
         refrescarVistaProductos();
+        registrarSeccionVisible();
     });
 
     selectOrden?.addEventListener("change", () => {
@@ -60,37 +69,45 @@ function inicializarPestanasSeccion() {
 
 // INICIALIZACIÓN PRINCIPAL
 document.addEventListener("DOMContentLoaded", async () => {
-    console.log("Tienda deportiva iniciada correctamente");
-
-    // 1. Verificar sesión
+    // Verificar sesión
     await verificarSesion();
 
-    // 2. Inicializar formularios (login/registro/producto)
+    // Inicializar formularios (login/registro/producto)
     inicializarFormularios(async () => {
         if (document.getElementById("gridSeccionActiva")) {
             await cargarProductos();
         }
     });
 
-    // 3. Catálogo principal (index.html)
+    // Catálogo principal (index.html)
     const contenedor = document.getElementById("gridSeccionActiva");
     if (contenedor) {
         inicializarPestanasSeccion();
+        iniciarSeguimientoTiempo();
 
         registrarCallbackEditar((producto) => {
             abrirModalProducto(producto);
         });
 
+        // Si la persona tiene una sección favorita, se abre esa por defecto
+        const favorita = seccionFavorita();
+        const botonFavorito = [...document.querySelectorAll(".tab-btn")].find((b) => b.dataset.cat === favorita);
+        if (botonFavorito) {
+            botonFavorito.click();
+        } else {
+            registrarSeccionVisible();
+        }
+
         contenedor.textContent = "Cargando catálogo...";
         await cargarProductos();
     }
 
-    // 4. Carrito
+    // Carrito
     inicializarCarrito(() => {
         abrirModal("modalLogin");
     });
 
-    // 5. Cerrar sesión
+    // Cerrar sesión
     document.getElementById("btnCerrarSesion")?.addEventListener("click", async () => {
         await ejecutarLogout(async () => {
             await cargarProductos();

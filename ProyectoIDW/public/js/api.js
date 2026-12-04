@@ -18,7 +18,7 @@ async function solicitarAPI(ruta, opciones = {}) {
         if (contentType && contentType.includes("application/json")) {
             resultado = await respuesta.json();
         } else {
-            // Si el servidor devuelve HTML (ej. error 500 de Express)
+            // Si el servidor devuelve HTML (ej. error interno de Express)
             const texto = await respuesta.text();
             resultado = { message: texto || `Error ${respuesta.status}` };
         }
@@ -80,7 +80,7 @@ export async function iniciarSesion(datos) {
     });
 }
 export async function registrarUsuario(datos) {
-    return await solicitarAPI("/auth/register", {
+    return await solicitarAPI("/auth/registro", {
         method: "POST",
         body: JSON.stringify(datos)
     });

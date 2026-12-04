@@ -5,6 +5,7 @@ export function mostrarToast(mensaje, tipo = "ok") {
     if (!toast) {
         toast = document.createElement("div");
         toast.id = "appToast";
+        toast.setAttribute("role", "status");
         toast.style.cssText = [
             "position: fixed",
             "bottom: 24px",
@@ -16,7 +17,8 @@ export function mostrarToast(mensaje, tipo = "ok") {
             "color: #fff",
             "font-size: 0.92rem",
             "box-shadow: 0 10px 25px rgba(0,0,0,0.25)",
-            "transition: opacity 0.25s ease"
+            "transition: opacity 0.25s ease",
+            "pointer-events: none"
         ].join(";");
         document.body.appendChild(toast);
     }

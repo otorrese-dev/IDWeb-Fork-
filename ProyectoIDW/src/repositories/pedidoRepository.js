@@ -11,7 +11,7 @@ export async function crearPedidoConDetalle(idUsuario, items) {
     try {
         await client.query('BEGIN');
 
-        // 1. Crear cabecera del pedido
+        // Crear cabecera del pedido
         const { rows: pedidoRows } = await client.query(
             `INSERT INTO pedido (id_usuario, total, estado)
              VALUES ($1, 0, 'confirmado')
@@ -21,7 +21,7 @@ export async function crearPedidoConDetalle(idUsuario, items) {
         const pedido = pedidoRows[0];
         let totalCalculado = 0;
 
-        // 2. Descontar stock atómicamente e insertar cada detalle
+        // Descontar stock atómicamente e insertar cada detalle
         for (const item of items) {
             const idCatalogo = Number(item.id);
             const cantidad = Number(item.cantidad);
@@ -31,6 +31,20 @@ export async function crearPedidoConDetalle(idUsuario, items) {
             }
             if (!Number.isInteger(cantidad) || cantidad <= 0) {
                 throw crearError('La cantidad debe ser un número entero mayor a 0', 400);
+            }
+
+            // Los productos regulados (Armas de Fuego) no se compran en línea: la interfaz ya lo
+            // indica, aquí se hace cumplir también en el servidor
+            const { rows: regulados } = await client.query(
+                `SELECT 1
+                 FROM catalogo c
+                 INNER JOIN categoria cat ON cat.id_categoria = c.id_categoria
+                 WHERE c.id_catalogo = $1
+                   AND (LOWER(cat.nombre) LIKE 'arma%' OR LOWER(cat.nombre) LIKE '%defensa%')`,
+                [idCatalogo]
+            );
+            if (regulados.length > 0) {
+                throw crearError('Este producto regulado no se compra en línea. Requiere licencia SUCAMEC y verificación presencial', 403);
             }
 
             const { rows: prodRows } = await client.query(
@@ -56,7 +70,7 @@ export async function crearPedidoConDetalle(idUsuario, items) {
             );
         }
 
-        // 3. Actualizar el total real calculado en el servidor
+        // Actualizar el total real calculado en el servidor
         await client.query(
             `UPDATE pedido SET total = $1 WHERE id_pedido = $2`,
             [totalCalculado, pedido.id_pedido]

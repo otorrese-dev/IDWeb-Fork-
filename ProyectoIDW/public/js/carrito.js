@@ -2,15 +2,12 @@
 import { obtenerUsuarioActual } from "./auth.js";
 import { crearPedido } from "./api.js";
 import { cargarProductos } from "./productos.js";
+import { mostrarToast } from "./ui.js";
+import { abrirModal, cerrarModal } from "./formularios.js";
 
 const STORAGE_CART = "sporttactico_carrito";
-function mostrarToast(mensaje, tipo = "ok") {
-    if (tipo === "error") {
-        alert("Error: " + mensaje);
-    } else {
-        alert(mensaje);
-    }
-}
+// Imagen del QR de Yape (guárdala en public/assets con este nombre)
+const RUTA_QR_YAPE = "assets/yape-qr.png";
 
 function leerCarrito() {
     try {
@@ -136,12 +133,41 @@ export function renderizarCarrito() {
     });
 }
 
+// Muestra el QR de Yape; si la imagen todavía no existe, deja un aviso en su lugar
+function mostrarQrYape() {
+    const contenedor = document.getElementById("qrYape");
+    if (!contenedor) return;
+
+    contenedor.replaceChildren();
+    const img = document.createElement("img");
+    img.src = RUTA_QR_YAPE;
+    img.alt = "Código QR de Yape";
+    img.addEventListener("error", () => {
+        img.remove();
+        const aviso = document.createElement("p");
+        aviso.className = "yape-qr-vacio";
+        aviso.textContent = `Falta la imagen del QR (${RUTA_QR_YAPE})`;
+        contenedor.appendChild(aviso);
+    });
+    contenedor.appendChild(img);
+}
+
+// Abre la ventana de pago con el monto total del carrito
+function abrirPagoYape(carrito) {
+    const total = carrito.reduce((acc, item) => acc + item.precio * item.cantidad, 0);
+    const monto = document.getElementById("montoYape");
+    if (monto) monto.textContent = `S/ ${total.toFixed(2)}`;
+    mostrarQrYape();
+    abrirModal("modalYape");
+}
+
 export function inicializarCarrito(abrirModalLoginFn) {
     const drawer = document.getElementById("drawerCarrito");
     const btnAbrir = document.getElementById("btnAbrirCarrito");
     const btnCerrar = document.getElementById("btnCerrarCarrito");
     const btnVaciar = document.getElementById("btnVaciarCarrito");
     const btnFinalizar = document.getElementById("btnFinalizarCompra");
+    const btnPagoYape = document.getElementById("btnConfirmarPagoYape");
     
     const abrir = () => drawer?.classList.remove("hidden");
     const cerrar = () => drawer?.classList.add("hidden");
@@ -157,7 +183,7 @@ export function inicializarCarrito(abrirModalLoginFn) {
         renderizarCarrito();
     });
     
-    btnFinalizar?.addEventListener("click", async () => {
+    btnFinalizar?.addEventListener("click", () => {
         const carrito = leerCarrito();
         if (carrito.length === 0) {
             mostrarToast("Agrega al menos un ítem al carrito antes de confirmar.", "error");
@@ -171,6 +197,19 @@ export function inicializarCarrito(abrirModalLoginFn) {
             return;
         }
 
+        abrirPagoYape(carrito);
+    });
+
+    // La reserva se registra cuando la persona indica que ya pagó con Yape
+    btnPagoYape?.addEventListener("click", async () => {
+        const carrito = leerCarrito();
+        const usuario = obtenerUsuarioActual();
+        if (carrito.length === 0 || !usuario) {
+            cerrarModal("modalYape");
+            return;
+        }
+
+        btnPagoYape.disabled = true;
         try {
             const respuesta = await crearPedido(carrito);
             const pedido = respuesta.data ?? respuesta;
@@ -178,10 +217,14 @@ export function inicializarCarrito(abrirModalLoginFn) {
             mostrarToast(`¡Reserva confirmada para ${usuario.nombre}! Total: S/ ${Number(pedido.total).toFixed(2)}`, "ok");
             guardarCarrito([]);
             renderizarCarrito();
+            cerrarModal("modalYape");
             cerrar();
             await cargarProductos(); // Recarga el catálogo para actualizar el stock
         } catch (error) {
+            cerrarModal("modalYape");
             mostrarToast(error.message || "No se pudo confirmar la reserva.", "error");
+        } finally {
+            btnPagoYape.disabled = false;
         }
     });
     
