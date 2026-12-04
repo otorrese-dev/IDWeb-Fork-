@@ -53,7 +53,11 @@ app.use(express.json({ limit: '20kb' }));
 const PgStore = connectPgSimple(session);
 
 app.use(session({
-  store: new PgStore({ pool, tableName: 'session' }),
+  store: new PgStore({
+  pool,
+  tableName: 'session',
+  createTableIfMissing: true
+}),
   secret: process.env.SESSION_SECRET || 'secreto_por_defecto',
   resave: false,
   saveUninitialized: false,
